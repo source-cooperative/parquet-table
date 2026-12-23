@@ -270,6 +270,7 @@ main {
     user-select: none;
   }
   p {
+    flex-shrink: 0;
     margin: 8px 8px 0;
     user-select: none;
   }

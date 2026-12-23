@@ -150,6 +150,8 @@ export default function Page({
           className="hightable"
           stringify={stringify}
           onDoubleClickCell={(_event, col, row) => {
+            // the browser selects a word on double click, and then copying the cell would only copy that word
+            getSelection()?.removeAllRanges()
             showCell(col, row)
           }}
           onKeyDownCell={(event, col, row) => {
