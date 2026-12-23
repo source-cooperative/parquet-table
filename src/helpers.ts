@@ -1,5 +1,5 @@
 import type { DataFrame } from 'hightable'
-import { type FileMetaData, parquetSchema } from 'hyparquet'
+import { type FileMetaData, type ParquetReadOptions, parquetSchema } from 'hyparquet'
 
 // Sorting loads and decodes the whole column in the browser, which can crash the tab
 // (see https://github.com/source-cooperative/parquet-table/issues/28).
@@ -22,6 +22,28 @@ export function getSortableColumns(metadata: FileMetaData): Set<string> {
     }
   }
   return new Set([...bytes].filter(([, size]) => size <= MAX_SORTABLE_BYTES).map(([name]) => name))
+}
+
+// Below this size, downloading the whole row group once is faster than many small requests,
+// especially when the table is sorted because the visible rows are scattered.
+const MIN_ROW_GROUP_BYTES_FOR_PAGES = 32_000_000
+
+/**
+ * Get the options to read the rows of a file.
+ *
+ * They are passed to hyparquet by parquetDataFrame, even if its type only declares 'utf8'.
+ * @param metadata Parquet file metadata
+ * @returns the options
+ */
+export function getReadOptions(metadata: FileMetaData) {
+  return {
+    utf8: false,
+    // Only read the pages that contain the visible rows, if the file has an offset index.
+    useOffsetIndex: metadata.row_groups.some(({ columns }) =>
+      columns.reduce((sum, { meta_data }) => sum + Number(meta_data?.total_compressed_size ?? 0), 0)
+      > MIN_ROW_GROUP_BYTES_FOR_PAGES,
+    ),
+  } satisfies Partial<ParquetReadOptions>
 }
 
 interface Options {

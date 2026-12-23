@@ -1,5 +1,5 @@
 import { sortableDataFrame } from 'hightable'
-import { byteLengthFromUrl, parquetMetadataAsync, type ParquetReadOptions } from 'hyparquet'
+import { byteLengthFromUrl, parquetMetadataAsync } from 'hyparquet'
 import {
   type AsyncBufferFrom,
   asyncBufferFrom,
@@ -10,19 +10,11 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { withColumnReader } from './columnReader.js'
 import Dropzone from './Dropzone.js'
-import { getSortableColumns } from './helpers.js'
+import { getReadOptions, getSortableColumns } from './helpers.js'
 import Layout from './Layout.js'
 import Loading from './Loading.js'
 import Page, { type PageProps } from './Page.js'
 import Welcome from './Welcome.js'
-
-// The options are passed to hyparquet by parquetDataFrame, even if its type only declares 'utf8'.
-const readOptions = {
-  utf8: false,
-  // Only read the pages that contain the visible rows, instead of the whole column chunks, if the file has an
-  // offset index.
-  useOffsetIndex: true,
-} satisfies Partial<ParquetReadOptions>
 
 // Chrome runs parallel range requests to the same URL one at a time, unless its HTTP cache is not used.
 // The worker has its own cache.
@@ -52,7 +44,7 @@ export default function App(): ReactNode {
       const asyncBuffer = await asyncBufferFrom(from)
       const metadata = await parquetMetadataAsync(asyncBuffer)
       const df = sortableDataFrame(
-        withColumnReader(parquetDataFrame(from, metadata, readOptions), from, metadata),
+        withColumnReader(parquetDataFrame(from, metadata, getReadOptions(metadata)), from, metadata),
         { sortableColumns: getSortableColumns(metadata) },
       )
       setPageProps({
