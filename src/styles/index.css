@@ -242,3 +242,47 @@ main {
   background-color: #22222b;
   padding-left: 20px;
 }
+
+/* cell contents */
+.cell-dialog {
+  background-color: var(--accent-2);
+  border: 1px solid var(--gray-5);
+  color: var(--gray-12);
+  margin: auto;
+  max-width: min(800px, 90vw);
+  min-width: min(400px, 90vw);
+
+  &::backdrop {
+    background-color: rgba(0, 0, 0, 0.4);
+  }
+  > div {
+    display: flex;
+    flex-direction: column;
+    max-height: 80vh;
+  }
+  header {
+    align-items: center;
+    border-bottom: 1px solid var(--gray-5);
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    padding: 8px;
+    user-select: none;
+  }
+  p {
+    flex-shrink: 0;
+    margin: 8px 8px 0;
+    user-select: none;
+  }
+  button {
+    padding: 2px 8px;
+  }
+  pre {
+    font-family: var(--code-font-family);
+    font-size: 12px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: 8px;
+    white-space: pre-wrap;
+  }
+}

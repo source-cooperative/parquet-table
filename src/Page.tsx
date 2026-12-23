@@ -1,11 +1,13 @@
 import HighTable, { type DataFrame } from 'hightable'
 import type { FileMetaData } from 'hyparquet'
 import { Dropdown } from 'hyperparam'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
+import CellDialog from './CellDialog.js'
 import { limitColumns } from './helpers.js'
 import ParquetLayout from './ParquetLayout.js'
 import ParquetMetadata from './ParquetMetadata.js'
+import { stringify } from './stringify.js'
 
 type Lens = 'table' | 'metadata' | 'layout'
 
@@ -17,6 +19,12 @@ export interface PageProps {
   setError: (e: unknown) => void
   iframe?: boolean
   initialLens?: string
+}
+
+interface OpenCell {
+  column: string
+  row: number
+  value: unknown
 }
 
 /**
@@ -54,9 +62,20 @@ export default function Page({
 }: PageProps): ReactNode {
   const [lens, setLens] = useState<Lens>(() => validateLens(initialLens) ?? 'table')
   // limit to 30 columns for performance (see https://github.com/source-cooperative/parquet-table/issues/13)
-  const limitedDf = limitColumns(df, { maxColumns: 30 })
+  // memoized because HighTable resets its state (sort, scroll, focus) when the data changes
+  const limitedDf = useMemo(() => limitColumns(df, { maxColumns: 30 }), [df])
   const numColumns = df.columnDescriptors.length
   const limitedNumColumns = limitedDf.columnDescriptors.length
+
+  const [openCell, setOpenCell] = useState<OpenCell>()
+  const showCell = useCallback((col: number, row: number) => {
+    const column = df.columnDescriptors[col]?.name
+    if (column === undefined) return
+    // row is the index in the file, even if the table is sorted
+    const cell = df.getCell({ row, column })
+    // ignore cells that are still loading
+    if (cell) setOpenCell({ column, row, value: cell.value })
+  }, [df])
 
   return (
     <>
@@ -129,6 +148,26 @@ export default function Page({
           data={limitedDf}
           onError={setError}
           className="hightable"
+          stringify={stringify}
+          onDoubleClickCell={(_event, col, row) => {
+            // the browser selects a word on double click, and then copying the cell would only copy that word
+            getSelection()?.removeAllRanges()
+            showCell(col, row)
+          }}
+          onKeyDownCell={(event, col, row) => {
+            if (event.key === 'Enter' && !event.repeat) {
+              event.preventDefault()
+              showCell(col, row)
+            }
+          }}
+        />
+      )}
+      {openCell && (
+        <CellDialog
+          {...openCell}
+          onClose={() => {
+            setOpenCell(undefined)
+          }}
         />
       )}
       {lens === 'metadata' && <ParquetMetadata metadata={metadata} />}
