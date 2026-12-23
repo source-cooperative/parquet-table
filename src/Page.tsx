@@ -1,7 +1,7 @@
 import HighTable, { type DataFrame } from 'hightable'
 import type { FileMetaData } from 'hyparquet'
 import { Dropdown } from 'hyperparam'
-import { type ReactNode, useCallback, useState } from 'react'
+import { type ReactNode, useCallback, useMemo, useState } from 'react'
 
 import CellDialog from './CellDialog.js'
 import { limitColumns } from './helpers.js'
@@ -62,7 +62,8 @@ export default function Page({
 }: PageProps): ReactNode {
   const [lens, setLens] = useState<Lens>(() => validateLens(initialLens) ?? 'table')
   // limit to 30 columns for performance (see https://github.com/source-cooperative/parquet-table/issues/13)
-  const limitedDf = limitColumns(df, { maxColumns: 30 })
+  // memoized because HighTable resets its state (sort, scroll, focus) when the data changes
+  const limitedDf = useMemo(() => limitColumns(df, { maxColumns: 30 }), [df])
   const numColumns = df.columnDescriptors.length
   const limitedNumColumns = limitedDf.columnDescriptors.length
 
@@ -152,7 +153,7 @@ export default function Page({
             showCell(col, row)
           }}
           onKeyDownCell={(event, col, row) => {
-            if (event.key === 'Enter') {
+            if (event.key === 'Enter' && !event.repeat) {
               event.preventDefault()
               showCell(col, row)
             }

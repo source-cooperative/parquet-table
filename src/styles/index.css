@@ -267,6 +267,11 @@ main {
     gap: 16px;
     justify-content: space-between;
     padding: 8px;
+    user-select: none;
+  }
+  p {
+    margin: 8px 8px 0;
+    user-select: none;
   }
   button {
     padding: 2px 8px;

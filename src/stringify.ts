@@ -12,24 +12,46 @@ function replacer(_key: string, value: unknown): unknown {
     const number = Number(value)
     return Number.isSafeInteger(number) ? number : value.toString()
   }
-  if (value instanceof Uint8Array) {
-    return Array.from(value)
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    // NaN, Infinity and -Infinity would be replaced by null
+    return value.toString()
+  }
+  if (ArrayBuffer.isView(value) && !(value instanceof DataView)) {
+    return Array.from(value as Uint8Array)
   }
   return value
 }
 
 /**
- * Convert a cell value to text.
+ * Check if a value must be converted to JSON.
+ * @param value cell value
+ * @returns true for objects and arrays, but not for dates and errors
+ */
+function isJson(value: unknown): value is object {
+  return typeof value === 'object' && value !== null && !(value instanceof Date) && !(value instanceof Error)
+}
+
+/**
+ * Convert a cell value to text for the table.
  *
  * Objects and arrays (e.g. GeoJSON geometries) are converted to valid JSON, so that they can be copied
  * and pasted in other tools. Other values use the default hightable format.
  * @param value cell value
- * @param space number of spaces used to indent the JSON (default: no indentation)
  * @returns text, or undefined if the value cannot be represented
  */
-export function stringify(value: unknown, space?: number): string | undefined {
-  if (typeof value === 'object' && value !== null && !(value instanceof Date) && !(value instanceof Error)) {
-    return JSON.stringify(value, replacer, space)
-  }
+export function stringify(value: unknown): string | undefined {
+  if (isJson(value)) return JSON.stringify(value, replacer)
+  if (value instanceof Date && Number.isNaN(value.getTime())) return 'Invalid Date'
   return defaultStringify(value)
+}
+
+/**
+ * Convert a cell value to its full text. Numbers are not rounded and JSON is indented.
+ * @param value cell value
+ * @returns text, or undefined if the value cannot be represented
+ */
+export function stringifyFull(value: unknown): string | undefined {
+  if (isJson(value)) return JSON.stringify(value, replacer, 2)
+  if (typeof value === 'number' || typeof value === 'bigint') return value.toString()
+  return stringify(value)
 }
