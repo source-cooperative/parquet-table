@@ -11,10 +11,10 @@
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {
-    "hightable": "0.26.0",
-    "hyparquet": "1.24.0",
-    "hyparquet-compressors": "1.1.1",
-    "hyperparam": "0.4.3",
+    "hightable": "0.26.4",
+    "hyparquet": "1.35.1",
+    "hyparquet-compressors": "1.1.5",
+    "hyperparam": "0.4.15",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
