@@ -94,6 +94,11 @@ export default function Page({
                 )
               </span>
             )}
+        {!df.columnDescriptors.some(({ sortable }) => sortable) && (
+          <span title="This file is too large to be sorted in the browser">
+            sorting disabled
+          </span>
+        )}
         <Dropdown label={lens}>
           <button
             type="button"

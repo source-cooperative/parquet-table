@@ -8,7 +8,9 @@ import {
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 
+import { withColumnReader } from './columnReader.js'
 import Dropzone from './Dropzone.js'
+import { getSortableColumns } from './helpers.js'
 import Layout from './Layout.js'
 import Loading from './Loading.js'
 import Page, { type PageProps } from './Page.js'
@@ -38,9 +40,8 @@ export default function App(): ReactNode {
       const asyncBuffer = await asyncBufferFrom(from)
       const metadata = await parquetMetadataAsync(asyncBuffer)
       const df = sortableDataFrame(
-        parquetDataFrame(from, metadata, {
-          utf8: false,
-        }),
+        withColumnReader(parquetDataFrame(from, metadata, { utf8: false }), from, metadata),
+        { sortableColumns: getSortableColumns(metadata) },
       )
       setPageProps({
         metadata,
