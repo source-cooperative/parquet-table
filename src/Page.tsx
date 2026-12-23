@@ -95,7 +95,7 @@ export default function Page({
               </span>
             )}
         {!df.columnDescriptors.some(({ sortable }) => sortable) && (
-          <span title="This file has too many rows to be sorted in the browser">
+          <span title="This file is too large to be sorted in the browser">
             sorting disabled
           </span>
         )}
