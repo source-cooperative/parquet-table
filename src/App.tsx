@@ -14,6 +14,14 @@ import Loading from './Loading.js'
 import Page, { type PageProps } from './Page.js'
 import Welcome from './Welcome.js'
 
+// The options are passed to hyparquet by parquetDataFrame, even if its type only declares 'utf8'.
+const readOptions = {
+  utf8: false,
+  // Only read the pages that contain the visible rows, instead of the whole column chunks, if the file has an
+  // offset index.
+  useOffsetIndex: true,
+}
+
 /**
  * Main App component.
  * @returns App React node
@@ -38,9 +46,7 @@ export default function App(): ReactNode {
       const asyncBuffer = await asyncBufferFrom(from)
       const metadata = await parquetMetadataAsync(asyncBuffer)
       const df = sortableDataFrame(
-        parquetDataFrame(from, metadata, {
-          utf8: false,
-        }),
+        parquetDataFrame(from, metadata, readOptions),
       )
       setPageProps({
         metadata,
