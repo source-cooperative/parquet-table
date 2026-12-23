@@ -8,11 +8,17 @@ import {
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 
+import { withColumnReader } from './columnReader.js'
 import Dropzone from './Dropzone.js'
+import { getReadOptions, getSortableColumns } from './helpers.js'
 import Layout from './Layout.js'
 import Loading from './Loading.js'
 import Page, { type PageProps } from './Page.js'
 import Welcome from './Welcome.js'
+
+// Chrome runs parallel range requests to the same URL one at a time, unless its HTTP cache is not used.
+// The worker has its own cache.
+const requestInit: RequestInit = { cache: 'no-store' }
 
 /**
  * Main App component.
@@ -38,9 +44,8 @@ export default function App(): ReactNode {
       const asyncBuffer = await asyncBufferFrom(from)
       const metadata = await parquetMetadataAsync(asyncBuffer)
       const df = sortableDataFrame(
-        parquetDataFrame(from, metadata, {
-          utf8: false,
-        }),
+        withColumnReader(parquetDataFrame(from, metadata, getReadOptions(metadata)), from, metadata),
+        { sortableColumns: getSortableColumns(metadata) },
       )
       setPageProps({
         metadata,
@@ -59,7 +64,7 @@ export default function App(): ReactNode {
   useEffect(() => {
     if (!pageProps && url !== undefined) {
       byteLengthFromUrl(url)
-        .then(byteLength => setAsyncBuffer(url, { url, byteLength }))
+        .then(byteLength => setAsyncBuffer(url, { url, byteLength, requestInit }))
         .catch(setUnknownError)
     }
   }, [url, pageProps, setUnknownError, setAsyncBuffer])
@@ -72,7 +77,7 @@ export default function App(): ReactNode {
       params.set('url', url)
       history.pushState({}, '', `${location.pathname}?${params}`)
       byteLengthFromUrl(url)
-        .then(byteLength => setAsyncBuffer(url, { url, byteLength }))
+        .then(byteLength => setAsyncBuffer(url, { url, byteLength, requestInit }))
         .catch(setUnknownError)
     },
     [setUnknownError, setAsyncBuffer],
